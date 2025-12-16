@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Teacher Submission Platform</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        max-width: 600px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      label {
+        display: block;
+        margin-top: 1rem;
+        font-weight: bold;
+      }
+      input,
+      textarea {
+        width: 100%;
+        padding: 0.5rem;
+        margin-top: 0.5rem;
+      }
+      button {
+        margin-top: 1.5rem;
+        padding: 0.7rem 1.5rem;
+        background: #2ea44f;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+        border-radius: 6px;
+      }
+      button:hover {
+        background: #2c974b;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Submit Your Project</h1>
+    <form id="submissionForm">
+      <label for="name">Teacher Name</label>
+      <input type="text" id="name" required />
+
+      <label for="title">Project Title</label>
+      <input type="text" id="title" required />
+
+      <label for="description">Description</label>
+      <textarea id="description" rows="4" required></textarea>
+
+      <button type="submit">Prepare Submission</button>
+    </form>
+
+    <script>
+      document
+        .getElementById('submissionForm')
+        .addEventListener('submit', function (e) {
+          e.preventDefault();
+
+          const name = document.getElementById('name').value;
+          const title = document.getElementById('title').value;
+          const description = document.getElementById('description').value;
+
+          // Create a JSON object for the bot to parse later
+          const data = {
+            name: name,
+            title: title,
+            description: description,
+            timestamp: new Date().toISOString(),
+          };
+
+          // Wrap it in a code block so regex can find it easily
+          const body = '```json\n' + JSON.stringify(data, null, 2) + '\n```';
+
+          // Construct the GitHub Issue URL
+          // REPLACE 'your-username' and 'your-repo' below
+          const repoUrl =
+            'https://github.com/YOUR_USERNAME/YOUR_REPO/issues/new';
+          const titleParam = encodeURIComponent(`Submission: ${title}`);
+          const bodyParam = encodeURIComponent(body);
+
+          // Open the window
+          window.open(
+            `${repoUrl}?title=${titleParam}&body=${bodyParam}`,
+            '_blank'
+          );
+        });
+    </script>
+  </body>
+</html>

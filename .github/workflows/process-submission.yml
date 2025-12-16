@@ -1,0 +1,78 @@
+name: Process Submission
+on:
+  issues:
+    types: [opened]
+
+jobs:
+  process-submission:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    
+    # Only run if the issue title starts with "Submission:"
+    if: startsWith(github.event.issue.title, 'Submission:')
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Parse Issue and Save Data
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            
+            // 1. Get the issue body
+            const body = context.payload.issue.body;
+            
+            // 2. Extract JSON using Regex
+            const jsonRegex = /```json\s*([\s\S]*?)\s*```/;
+            const match = body.match(jsonRegex);
+            
+            if (!match) {
+              console.log("No JSON found in issue.");
+              return;
+            }
+
+            try {
+              const submissionData = JSON.parse(match[1]);
+              
+              // 3. Create a filename based on timestamp or issue ID
+              const safeTitle = submissionData.title.replace(/[^a-z0-9]/gi, '-').toLowerCase();
+              const filename = `submissions/${context.payload.issue.number}-${safeTitle}.json`;
+              
+              // Ensure directory exists
+              if (!fs.existsSync('submissions')){
+                  fs.mkdirSync('submissions');
+              }
+
+              // 4. Write the file
+              fs.writeFileSync(filename, JSON.stringify(submissionData, null, 2));
+              
+              console.log(`Saved submission to ${filename}`);
+              
+            } catch (error) {
+              core.setFailed(`Failed to parse JSON: ${error.message}`);
+            }
+
+      - name: Commit and Push
+        run: |
+          git config --global user.name 'Submission Bot'
+          git config --global user.email 'bot@noreply.github.com'
+          git add submissions/
+          git commit -m "Add submission #${{ github.event.issue.number }}"
+          git push
+
+      - name: Close Issue
+        uses: actions/github-script@v6
+        with:
+          script: |
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              state: 'closed',
+              labels: ['approved-auto']
+            });
